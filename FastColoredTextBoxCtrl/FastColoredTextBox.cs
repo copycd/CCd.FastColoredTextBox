@@ -21,6 +21,7 @@
 // #define Styles32
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
@@ -1618,6 +1619,26 @@ namespace FastColoredTextBoxNS
             }
         }
 
+        bool fitWideCharsToCell;
+
+        /// <summary>
+        /// copycd:: 한 칸보다 넓은 글자(한글·한자 등)를 한 칸에 맞게 줄여 그림. 끄면(기본값) 넓은 글자가 옆 글자와 겹침.
+        /// IME 모드(ImeMode.On 등)일 때와 같은 방식으로 그리지만, 한글 입력기는 건드리지 않음.
+        /// </summary>
+        [DefaultValue(false)]
+        [Description("Draws wide chars (CJK etc.) scaled down to fit one char cell, so they do not overlap the next chars. Same drawing as IME mode, without enabling IME.")]
+        public bool FitWideCharsToCell
+        {
+            get { return fitWideCharsToCell; }
+            set
+            {
+                if (fitWideCharsToCell == value)
+                    return;
+                fitWideCharsToCell = value;
+                Invalidate();
+            }
+        }
+
         /// <summary>
         /// Is undo enabled?
         /// </summary>
@@ -2938,12 +2959,41 @@ namespace FastColoredTextBoxNS
             return i;
         }
 
+        /// <summary>
+        /// copycd:: 글자 크기 캐시. 글꼴마다 하나씩 둠.
+        /// TextRenderer.MeasureText 가 느려서, 그릴 때마다 글자마다 재면 그리기가 10배쯤 느려짐.
+        /// 키는 MeasureText 결과를 바꾸는 글꼴 값들(이름·크기·스타일·문자셋·세로쓰기)임.
+        /// </summary>
+        static readonly ConcurrentDictionary<(string name, float sizeInPoints, FontStyle style, byte gdiCharSet, bool gdiVerticalFont), ConcurrentDictionary<char, SizeF>> charSizeCaches = new();
+
+        /// <summary>
+        /// copycd:: font 의 글자 크기 캐시를 돌려줌.
+        /// 같은 글꼴로 여러 글자를 잴 때는 이걸 한 번만 받아서 GetCharSize(font, c, cache)로 씀.
+        /// (font.Name 을 읽을 때마다 GDI+ 를 부르므로, 글자마다 키를 만들면 그만큼 느려짐)
+        /// </summary>
+        internal static ConcurrentDictionary<char, SizeF> GetCharSizeCache(Font font)
+        {
+            return charSizeCaches.GetOrAdd((font.Name, font.SizeInPoints, font.Style, font.GdiCharSet, font.GdiVerticalFont),
+                _ => new ConcurrentDictionary<char, SizeF>());
+        }
+
         public static SizeF GetCharSize(Font font, char c)
         {
+            return GetCharSize(font, c, GetCharSizeCache(font));
+        }
+
+        /// <param name="cache">GetCharSizeCache(font) 로 받은 캐시</param>
+        internal static SizeF GetCharSize(Font font, char c, ConcurrentDictionary<char, SizeF> cache)
+        {
+            if (cache.TryGetValue(c, out SizeF size))
+                return size;
+
             Size sz2 = TextRenderer.MeasureText("<" + c.ToString() + ">", font);
             Size sz3 = TextRenderer.MeasureText("<>", font);
 
-            return new SizeF(sz2.Width - sz3.Width + 1, /*sz2.Height*/font.Height);
+            size = new SizeF(sz2.Width - sz3.Width + 1, /*sz2.Height*/font.Height);
+            cache[c] = size;
+            return size;
         }
 
         [DllImport("Imm32.dll")]

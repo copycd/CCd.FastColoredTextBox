@@ -132,19 +132,30 @@ namespace FastColoredTextBoxNS
                 if (ForeBrush == null)
                     ForeBrush = new SolidBrush(range.tb.ForeColor);
 
-                if (range.tb.ImeAllowed)
+                if (range.tb.ImeAllowed || range.tb.FitWideCharsToCell)
                 {
-                    //IME mode
+                    //IME mode (or FitWideCharsToCell): wide chars are scaled down to fit one char cell
+                    // copycd:: 글자 폭은 캐시에서 꺼냄. 캐시는 글꼴마다 하나라 여기서 한 번만 받음.
+                    var charSizeCache = FastColoredTextBox.GetCharSizeCache(f);
                     for (int i = range.Start.iChar; i < range.End.iChar; i++)
                     {
-                        SizeF size = FastColoredTextBox.GetCharSize(f, line[i].c);
+                        char c = line[i].c;
+                        SizeF size = FastColoredTextBox.GetCharSize(f, c, charSizeCache);
 
-                        var gs = gr.Save();
-                        float k = size.Width > range.tb.CharWidth + 1 ? range.tb.CharWidth/size.Width : 1;
-                        gr.TranslateTransform(x, y + (1 - k)*range.tb.CharHeight/2);
-                        gr.ScaleTransform(k, (float) Math.Sqrt(k));
-                        gr.DrawString(line[i].c.ToString(), f, ForeBrush, 0, 0, stringFormat);
-                        gr.Restore(gs);
+                        if (size.Width <= range.tb.CharWidth + 1)
+                        {
+                            // copycd:: 한 칸에 들어가는 글자는 classic mode 와 똑같이 변환 없이 그림.
+                            gr.DrawString(c.ToString(), f, ForeBrush, x, y, stringFormat);
+                        }
+                        else
+                        {
+                            var gs = gr.Save();
+                            float k = range.tb.CharWidth/size.Width;
+                            gr.TranslateTransform(x, y + (1 - k)*range.tb.CharHeight/2);
+                            gr.ScaleTransform(k, (float) Math.Sqrt(k));
+                            gr.DrawString(c.ToString(), f, ForeBrush, 0, 0, stringFormat);
+                            gr.Restore(gs);
+                        }
                         x += dx;
                     }
                 }

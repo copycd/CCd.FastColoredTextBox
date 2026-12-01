@@ -1,8 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-	<TargetFramework>net9.0-windows</TargetFramework>
-	<Version>9.2512</Version>
+	<TargetFramework>net11.0-windows</TargetFramework>
+	<Version>11.2612</Version>
 	<Nullable>disable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>disable</ImplicitUsings>

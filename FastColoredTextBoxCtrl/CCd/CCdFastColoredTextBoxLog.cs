@@ -61,6 +61,10 @@ namespace FastColoredTextBoxNS
         public void attachControl(FastColoredTextBoxNS.FastColoredTextBox fastColoredTextBox)
         {
             this._fctb = fastColoredTextBox;
+
+            // 로그에는 한글이 많아서, 넓은 글자를 한 칸에 맞춰 줄여 그림. (안 하면 옆 글자와 겹침)
+            if (fastColoredTextBox != null)
+                fastColoredTextBox.FitWideCharsToCell = true;
         }
 
 

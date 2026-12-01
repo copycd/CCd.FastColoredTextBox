@@ -1,0 +1,12 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="Mixed Platforms" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="FastColoredTextBoxCtrl/FastColoredTextBoxCtrl.csproj" />
+  <Project Path="TestProject_WinUI/TestProject_WinUI.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="Test_WinFormsApp/Test_WinFormsApp.csproj" />
+</Solution>
